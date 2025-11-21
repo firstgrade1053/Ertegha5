@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>شهر الفبا - ربات کارتونی A2</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700&display=swap');
+
+body {
+  margin:0;
+  font-family:"Vazirmatn",sans-serif;
+  overflow:hidden;
+  background: linear-gradient(#6fc0ff,#b7e7ff);
+}
+
+/* پس‌زمینه */
+#sky{
+  position:fixed;width:300%;height:100%;
+  background: linear-gradient(#6fc0ff,#a0ddff);
+  animation: skyMove 40s linear infinite;
+  z-index:-3;
+}
+@keyframes skyMove{from{transform:translateX(0);}to{transform:translateX(-33%);} }
+
+#city{
+  position:fixed;bottom:0;width:300%;height:40%;
+  background: repeating-linear-gradient(to right,#6faad4 0 200px,#5b94be 200px 400px);
+  animation: cityMove 20s linear infinite;
+  z-index:-2;
+}
+@keyframes cityMove{from{transform:translateX(0);}to{transform:translateX(-33%);} }
+
+/* کلمه */
+#word{
+  position:fixed;top:10px;width:100%;
+  text-align:center;font-size:3rem;color:white;font-weight:bold;
+  text-shadow:3px 3px 6px black;
+}
+
+/* ربات کارتونی */
+.robot{
+  position:absolute;width:110px;height:140px;cursor:pointer;
+  animation:float 4s ease-in-out infinite alternate;
+}
+@keyframes float{from{transform:translateY(0);}to{transform:translateY(-20px);}}
+
+.robot svg{width:110px;height:140px;}
+.robotLetter{
+  position:absolute;bottom:-10px;width:100%;text-align:center;
+  font-size:2.2rem;font-weight:bold;color:yellow;text-shadow:3px 3px 6px black;
+}
+
+/* دکمه مرحله بعد */
+#nextBtn{
+  position:fixed;bottom:15px;left:50%;transform:translateX(-50%);
+  padding:15px 45px;background:#38b000;color:white;
+  border:none;font-size:1.5rem;border-radius:12px;
+  display:none;z-index:10;box-shadow:0 0 15px rgba(0,0,0,0.3);
+}
+</style>
+</head>
+<body>
+
+<div id="sky"></div>
+<div id="city"></div>
+
+<div id="word"></div>
+<div id="gameArea"></div>
+<button id="nextBtn">مرحله بعد ▶️</button>
+
+<!-- صداها -->
+<audio id="snd_shoot" src="https://cdn.pixabay.com/download/audio/2022/03/15/audio_7cc0e4915b.mp3?filename=laser-109586.mp3"></audio>
+<audio id="snd_correct" src="https://cdn.pixabay.com/download/audio/2022/03/15/audio_83048a90ec.mp3?filename=success-1-6297.mp3"></audio>
+<audio id="snd_wrong" src="https://cdn.pixabay.com/download/audio/2022/03/15/audio_917d2c2c9f.mp3?filename=error-126627.mp3"></audio>
+<audio id="snd_win" src="https://cdn.pixabay.com/download/audio/2022/10/26/audio_522d7b6d51.mp3?filename=success-158466.mp3"></audio>
+
+<script>
+const words=["تارا","سارا","دارا","تور","تار","روس","سراب","آستارا"];
+const allLetters="اآبپتثجچحخدذرزسشصضطظعغفقکگلمنوهی";
+
+let currentWord="";
+let found=[];
+
+const game=document.getElementById("gameArea");
+const wordDiv=document.getElementById("word");
+const nextBtn=document.getElementById("nextBtn");
+
+function rand(a,b){return Math.floor(Math.random()*(b-a))+a;}
+
+/* ساخت ربات A2 */
+function createRobot(letter){
+  const r=document.createElement("div");
+  r.className="robot";
+  r.style.left=rand(5,85)+"%";
+  r.style.top=rand(10,50)+"%";
+
+  r.innerHTML=`
+    <svg viewBox="0 0 120 150">
+      <rect x="25" y="20" width="70" height="60" rx="10" fill="#5fa8d3" stroke="#2c5f85" stroke-width="4"/>
+      <circle cx="45" cy="45" r="8" fill="white"/>
+      <circle cx="75" cy="45" r="8" fill="white"/>
+      <circle cx="45" cy="45" r="4" fill="black"/>
+      <circle cx="75" cy="45" r="4" fill="black"/>
+      <rect x="50" y="5" width="20" height="10" fill="#2c5f85"/>
+      <circle cx="60" cy="0" r="6" fill="red"/>
+      <rect x="0" y="30" width="20" height="50" rx="8" fill="#4c89b3"/>
+      <rect x="100" y="30" width="20" height="50" rx="8" fill="#4c89b3"/>
+      <rect x="35" y="80" width="20" height="60" rx="8" fill="#4c89b3"/>
+      <rect x="65" y="80" width="20" height="60" rx="8" fill="#4c89b3"/>
+    </svg>
+    <div class="robotLetter">${letter}</div>
+  `;
+  r.onclick=()=>shoot(r,letter);
+  game.appendChild(r);
+}
+
+/* تیراندازی */
+function shoot(robot,letter){
+  document.getElementById("snd_shoot").play();
+  if(currentWord.includes(letter)){
+    robot.style.filter="brightness(160%)";
+    document.getElementById("snd_correct").play();
+    if(!found.includes(letter)) found.push(letter);
+    if(found.length === [...new Set(currentWord)].length){
+      document.getElementById("snd_win").play();
+      nextBtn.style.display="block";
+    }
+  }else{
+    robot.style.filter="brightness(40%)";
+    document.getElementById("snd_wrong").play();
+    setTimeout(()=>robot.style.filter="brightness(100%)",300);
+  }
+}
+
+/* مرحله جدید - حداکثر 6 ربات */
+function newWord(){
+  nextBtn.style.display="none";
+  game.innerHTML="";
+  found=[];
+  currentWord=words[rand(0,words.length)];
+  wordDiv.textContent=currentWord;
+  let list=[...new Set(currentWord)];
+  while(list.length<6) list.push(allLetters[rand(0,allLetters.length)]); // ← کمتر کردن ربات‌ها
+  list.sort(()=>Math.random()-0.5);
+  list.forEach(l=>createRobot(l));
+}
+
+nextBtn.onclick=newWord;
+newWord();
+</script>
+
+</body>
+</html>
